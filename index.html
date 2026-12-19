@@ -1,0 +1,461 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CalcPro</title>
+<style>
+:root {
+  --bg:#f4f5f9;
+  --card:#ffffff;
+  --text:#171923;
+  --muted:#777d8b;
+  --key:#e9ebf2;
+  --accent:#4169e1;
+  --line:#e2e4eb;
+}
+.dark {
+  --bg:#101116;
+  --card:#1c1e27;
+  --text:#f5f5fa;
+  --muted:#a2a5b1;
+  --key:#30333e;
+  --accent:#8ba5ff;
+  --line:#363945;
+}
+* {box-sizing:border-box}
+body {
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font-family:Arial,sans-serif;
+  transition:.2s;
+}
+header {
+  padding:20px;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+}
+header h1 {margin:0;font-size:25px}
+header button {
+  background:var(--key);
+  color:var(--text);
+  border:0;
+  padding:11px;
+  border-radius:50%;
+  font-size:18px;
+}
+nav {
+  display:flex;
+  gap:8px;
+  padding:0 15px 15px;
+}
+nav button {
+  flex:1;
+  border:0;
+  border-radius:20px;
+  padding:12px 5px;
+  background:var(--key);
+  color:var(--text);
+  font-weight:bold;
+}
+nav button.active {
+  background:var(--accent);
+  color:white;
+}
+main {max-width:500px;margin:auto;padding:10px 15px 35px}
+.panel {
+  background:var(--card);
+  border-radius:25px;
+  padding:18px;
+  box-shadow:0 3px 15px #0000000b;
+}
+.display {
+  min-height:145px;
+  display:flex;
+  flex-direction:column;
+  justify-content:flex-end;
+  text-align:right;
+  overflow:hidden;
+  padding:10px 5px 20px;
+}
+#expression {
+  color:var(--muted);
+  font-size:20px;
+  min-height:30px;
+  overflow-wrap:anywhere;
+}
+#result {
+  font-size:43px;
+  font-weight:500;
+  overflow-wrap:anywhere;
+}
+.grid {
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:9px;
+}
+.grid.science {
+  grid-template-columns:repeat(5,1fr);
+  margin-bottom:12px;
+}
+.key {
+  border:0;
+  border-radius:17px;
+  min-height:58px;
+  background:var(--key);
+  color:var(--text);
+  font-size:20px;
+  font-weight:500;
+}
+.key.fn {font-size:16px;color:var(--accent)}
+.key.operator {color:var(--accent);font-size:23px}
+.key.equal {background:var(--accent);color:white}
+.key.danger {color:#e45c65}
+.section {display:none}
+.section.show {display:block}
+h2 {font-size:20px}
+select,input {
+  width:100%;
+  padding:14px;
+  border:1px solid var(--line);
+  border-radius:12px;
+  background:var(--key);
+  color:var(--text);
+  font-size:16px;
+  margin:7px 0;
+}
+.convert-result {
+  padding:18px;
+  background:var(--key);
+  border-radius:15px;
+  margin-top:12px;
+  overflow-wrap:anywhere;
+}
+.history-item {
+  border-bottom:1px solid var(--line);
+  padding:13px 2px;
+  cursor:pointer;
+}
+.history-item small {color:var(--muted);display:block;margin-bottom:6px}
+.history-item strong {font-size:20px}
+.actions {display:flex;gap:8px;margin-top:12px}
+.actions button {
+  flex:1;padding:12px;border:0;border-radius:12px;
+  background:var(--key);color:var(--text)
+}
+.note {font-size:12px;color:var(--muted);line-height:1.5}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🧮 CalcPro</h1>
+  <button onclick="toggleTheme()" id="themeBtn">🌙</button>
+</header>
+
+<nav>
+  <button class="active" onclick="showTab('calculator',this)">Calculator</button>
+  <button onclick="showTab('converter',this)">Convert</button>
+  <button onclick="showTab('history',this)">History</button>
+</nav>
+
+<main>
+<section id="calculator" class="section show">
+<div class="panel">
+  <div class="display">
+    <div id="expression"></div>
+    <div id="result">0</div>
+  </div>
+
+  <div class="actions">
+    <button onclick="toggleScience()">Scientific ⌄</button>
+    <button onclick="angleMode=angleMode==='DEG'?'RAD':'DEG';document.getElementById('angle').textContent=angleMode">Mode: <span id="angle">DEG</span></button>
+  </div>
+
+  <div id="science" style="display:none;margin-top:14px">
+    <div class="grid science">
+      <button class="key fn" onclick="add('sin(')">sin</button>
+      <button class="key fn" onclick="add('cos(')">cos</button>
+      <button class="key fn" onclick="add('tan(')">tan</button>
+      <button class="key fn" onclick="add('asin(')">sin⁻¹</button>
+      <button class="key fn" onclick="add('acos(')">cos⁻¹</button>
+      <button class="key fn" onclick="add('atan(')">tan⁻¹</button>
+      <button class="key fn" onclick="add('log(')">log</button>
+      <button class="key fn" onclick="add('ln(')">ln</button>
+      <button class="key fn" onclick="add('sqrt(')">√</button>
+      <button class="key fn" onclick="add('cbrt(')">∛</button>
+      <button class="key fn" onclick="add('π')">π</button>
+      <button class="key fn" onclick="add('e')">e</button>
+      <button class="key fn" onclick="add('^2')">x²</button>
+      <button class="key fn" onclick="add('^')">xʸ</button>
+      <button class="key fn" onclick="add('!')">x!</button>
+      <button class="key fn" onclick="add('(')">(</button>
+      <button class="key fn" onclick="add(')')">)</button>
+      <button class="key fn" onclick="add('abs(')">abs</button>
+      <button class="key fn" onclick="add('10^(')">10ˣ</button>
+      <button class="key fn" onclick="add('1/(')">1/x</button>
+    </div>
+  </div>
+
+  <div class="grid" style="margin-top:12px">
+    <button class="key danger" onclick="clearAll()">AC</button>
+    <button class="key fn" onclick="backspace()">⌫</button>
+    <button class="key fn" onclick="add('%')">%</button>
+    <button class="key operator" onclick="add('÷')">÷</button>
+
+    <button class="key" onclick="add('7')">7</button>
+    <button class="key" onclick="add('8')">8</button>
+    <button class="key" onclick="add('9')">9</button>
+    <button class="key operator" onclick="add('×')">×</button>
+
+    <button class="key" onclick="add('4')">4</button>
+    <button class="key" onclick="add('5')">5</button>
+    <button class="key" onclick="add('6')">6</button>
+    <button class="key operator" onclick="add('-')">−</button>
+
+    <button class="key" onclick="add('1')">1</button>
+    <button class="key" onclick="add('2')">2</button>
+    <button class="key" onclick="add('3')">3</button>
+    <button class="key operator" onclick="add('+')">+</button>
+
+    <button class="key" onclick="add('00')">00</button>
+    <button class="key" onclick="add('0')">0</button>
+    <button class="key" onclick="add('.')">.</button>
+    <button class="key equal" onclick="calculate()">=</button>
+  </div>
+</div>
+</section>
+
+<section id="converter" class="section">
+<div class="panel">
+<h2>Unit Converter</h2>
+<label>Category</label>
+<select id="category" onchange="updateUnits()">
+<option value="length">Length</option>
+<option value="weight">Weight</option>
+<option value="temperature">Temperature</option>
+<option value="area">Area</option>
+<option value="volume">Volume</option>
+<option value="speed">Speed</option>
+<option value="time">Time</option>
+<option value="data">Digital storage</option>
+</select>
+
+<label>Enter value</label>
+<input type="number" id="convertValue" value="1" oninput="convert()">
+
+<label>From</label>
+<select id="fromUnit" onchange="convert()"></select>
+
+<label>To</label>
+<select id="toUnit" onchange="convert()"></select>
+
+<div class="convert-result">
+  <small>Converted result</small>
+  <h2 id="converted">1000</h2>
+</div>
+</div>
+</section>
+
+<section id="history" class="section">
+<div class="panel">
+<h2>Calculation History</h2>
+<p class="note">Your previous calculations are saved on this device.</p>
+<div id="historyList"></div>
+<div class="actions">
+<button onclick="clearHistory()">Clear history</button>
+</div>
+</div>
+</section>
+</main>
+
+<script>
+let expression = '';
+let angleMode = 'DEG';
+let lastResult = 0;
+let history = JSON.parse(localStorage.getItem('calcHistory') || '[]');
+
+function add(value) {
+  expression += value;
+  displayExpression();
+}
+function displayExpression() {
+  document.getElementById('expression').textContent = expression;
+}
+function clearAll() {
+  expression = '';
+  document.getElementById('expression').textContent = '';
+  document.getElementById('result').textContent = '0';
+}
+function backspace() {
+  expression = expression.slice(0,-1);
+  displayExpression();
+}
+function toggleScience() {
+  let s = document.getElementById('science');
+  s.style.display = s.style.display === 'none' ? 'block' : 'none';
+}
+
+function factorial(n) {
+  if(n < 0 || n > 170 || !Number.isInteger(n)) throw Error();
+  let r=1;
+  for(let i=2;i<=n;i++) r*=i;
+  return r;
+}
+
+function calculate() {
+  if(!expression.trim()) return;
+  try {
+    let original = expression;
+    let x = expression
+      .replace(/×/g,'*')
+      .replace(/÷/g,'/')
+      .replace(/π/g,'Math.PI')
+      .replace(/\be\b/g,'Math.E')
+      .replace(/\^/g,'**')
+      .replace(/(\d+(\.\d+)?)%/g,'($1/100)')
+      .replace(/(\d+)!/g,'factorial($1)')
+      .replace(/sin\(/g,'sin(')
+      .replace(/cos\(/g,'cos(')
+      .replace(/tan\(/g,'tan(')
+      .replace(/asin\(/g,'asin(')
+      .replace(/acos\(/g,'acos(')
+      .replace(/atan\(/g,'atan(')
+      .replace(/sqrt\(/g,'Math.sqrt(')
+      .replace(/cbrt\(/g,'Math.cbrt(')
+      .replace(/log\(/g,'Math.log10(')
+      .replace(/ln\(/g,'Math.log(')
+      .replace(/abs\(/g,'Math.abs(');
+
+    const rad = a => angleMode === 'DEG' ? a*Math.PI/180 : a;
+    const deg = a => angleMode === 'DEG' ? a*180/Math.PI : a;
+    const sin = a => Math.sin(rad(a));
+    const cos = a => Math.cos(rad(a));
+    const tan = a => Math.tan(rad(a));
+    const asin = a => deg(Math.asin(a));
+    const acos = a => deg(Math.acos(a));
+    const atan = a => deg(Math.atan(a));
+
+    if(!/^[0-9+\-*/().\sA-Za-z_]*$/.test(x)) throw Error();
+    let answer = Function('sin','cos','tan','asin','acos','atan','factorial','Math',
+      '"use strict"; return ('+x+')'
+    )(sin,cos,tan,asin,acos,atan,factorial,Math);
+
+    if(!Number.isFinite(answer)) throw Error();
+    answer = Number(answer.toPrecision(12));
+    lastResult = answer;
+    document.getElementById('result').textContent = answer;
+    saveHistory(original,answer);
+  } catch(e) {
+    document.getElementById('result').textContent = 'Error';
+  }
+}
+
+function saveHistory(exp,result) {
+  history.unshift({exp,result,time:new Date().toLocaleString()});
+  history = history.slice(0,100);
+  localStorage.setItem('calcHistory',JSON.stringify(history));
+  renderHistory();
+}
+function renderHistory() {
+  const list=document.getElementById('historyList');
+  list.innerHTML='';
+  if(!history.length) {
+    list.innerHTML='<p class="note">No calculations yet.</p>';
+    return;
+  }
+  history.forEach(item=>{
+    let div=document.createElement('div');
+    div.className='history-item';
+    let small=document.createElement('small');
+    small.textContent=item.time;
+    let exp=document.createElement('div');
+    exp.textContent=item.exp;
+    let strong=document.createElement('strong');
+    strong.textContent='= '+item.result;
+    div.append(small,exp,strong);
+    div.onclick=()=>{
+      expression=item.exp;
+      displayExpression();
+      document.getElementById('result').textContent=item.result;
+      showTab('calculator',document.querySelector('nav button'));
+    };
+    list.appendChild(div);
+  });
+}
+function clearHistory() {
+  if(confirm('Clear all calculation history?')) {
+    history=[];
+    localStorage.removeItem('calcHistory');
+    renderHistory();
+  }
+}
+
+function showTab(id,button) {
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('show'));
+  document.getElementById(id).classList.add('show');
+  document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+  button.classList.add('active');
+  if(id==='history') renderHistory();
+}
+function toggleTheme() {
+  document.body.classList.toggle('dark');
+  const dark=document.body.classList.contains('dark');
+  document.getElementById('themeBtn').textContent=dark?'☀️':'🌙';
+  localStorage.setItem('calcTheme',dark?'dark':'light');
+}
+if(localStorage.getItem('calcTheme')==='dark') {
+  document.body.classList.add('dark');
+  document.getElementById('themeBtn').textContent='☀️';
+}
+
+const units = {
+ length:{'Millimetre':0.001,'Centimetre':0.01,'Metre':1,'Kilometre':1000,'Inch':0.0254,'Foot':0.3048,'Yard':0.9144,'Mile':1609.344},
+ weight:{'Milligram':0.000001,'Gram':0.001,'Kilogram':1,'Tonne':1000,'Pound':0.45359237,'Ounce':0.0283495},
+ area:{'Square metre':1,'Square kilometre':1000000,'Square centimetre':0.0001,'Hectare':10000,'Acre':4046.856},
+ volume:{'Millilitre':0.001,'Litre':1,'Cubic metre':1000,'US gallon':3.78541},
+ speed:{'Metres/second':1,'Kilometres/hour':0.277778,'Miles/hour':0.44704},
+ time:{'Second':1,'Minute':60,'Hour':3600,'Day':86400,'Week':604800},
+ data:{'Byte':1,'Kilobyte':1000,'Megabyte':1000000,'Gigabyte':1000000000,'Terabyte':1000000000000}
+};
+
+function updateUnits() {
+  let category=document.getElementById('category').value;
+  let from=document.getElementById('fromUnit');
+  let to=document.getElementById('toUnit');
+  let names=category==='temperature'
+    ? ['Celsius','Fahrenheit','Kelvin']
+    : Object.keys(units[category]);
+  from.innerHTML='';
+  to.innerHTML='';
+  names.forEach((name,i)=>{
+    from.add(new Option(name,name));
+    to.add(new Option(name,name));
+  });
+  if(names.length>1) to.selectedIndex=1;
+  convert();
+}
+function convert() {
+  let category=document.getElementById('category').value;
+  let value=Number(document.getElementById('convertValue').value);
+  let from=document.getElementById('fromUnit').value;
+  let to=document.getElementById('toUnit').value;
+  if(!Number.isFinite(value)) return;
+  let result;
+  if(category==='temperature') {
+    let c=from==='Celsius'?value:from==='Fahrenheit'?(value-32)*5/9:value-273.15;
+    result=to==='Celsius'?c:to==='Fahrenheit'?c*9/5+32:c+273.15;
+  } else {
+    result=value*units[category][from]/units[category][to];
+  }
+  document.getElementById('converted').textContent=
+    Number(result.toPrecision(10)).toLocaleString();
+}
+updateUnits();
+renderHistory();
+</script>
+</body>
+</html>
