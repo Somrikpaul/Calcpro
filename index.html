@@ -82,15 +82,24 @@ main {max-width:500px;margin:auto;padding:10px 15px 35px}
   padding:10px 5px 20px;
 }
 #expression {
+  font-size:43px;
+  font-weight:500;
+  min-height:55px;
+  overflow-wrap:anywhere;
+}
+#result {
   color:var(--muted);
   font-size:20px;
   min-height:30px;
   overflow-wrap:anywhere;
 }
-#result {
+.display.result-only #expression {
+  display:none;
+}
+.display.result-only #result {
   font-size:43px;
+  color:var(--text);
   font-weight:500;
-  overflow-wrap:anywhere;
 }
 .grid {
   display:grid;
@@ -278,22 +287,58 @@ let angleMode = 'DEG';
 let lastResult = 0;
 let history = JSON.parse(localStorage.getItem('calcHistory') || '[]');
 
+
+let justCalculated = false;
+
 function add(value) {
+  const operators = ['+','-','×','÷','^'];
+
+  if (justCalculated) {
+    expression = operators.includes(value)
+      ? String(lastResult)
+      : '';
+    justCalculated = false;
+  }
+
   expression += value;
   displayExpression();
 }
+
 function displayExpression() {
+  const display = document.querySelector('.display');
+
+  display.classList.remove('result-only');
+
   document.getElementById('expression').textContent = expression;
+
+  try {
+    const answer = evaluateExpression(expression);
+    document.getElementById('result').textContent = answer;
+  } catch(e) {
+    document.getElementById('result').textContent = '';
+  }
 }
+
 function clearAll() {
   expression = '';
+  justCalculated = false;
+
+  document.querySelector('.display').classList.remove('result-only');
+
   document.getElementById('expression').textContent = '';
   document.getElementById('result').textContent = '0';
 }
+
 function backspace() {
+  if (justCalculated) {
+    clearAll();
+    return;
+  }
+
   expression = expression.slice(0,-1);
   displayExpression();
 }
+
 function toggleScience() {
   let s = document.getElementById('science');
   s.style.display = s.style.display === 'none' ? 'block' : 'none';
@@ -306,49 +351,72 @@ function factorial(n) {
   return r;
 }
 
+
+function evaluateExpression(source) {
+  let x = source
+    .replace(/×/g,'*')
+    .replace(/÷/g,'/')
+    .replace(/π/g,'Math.PI')
+    .replace(/\be\b/g,'Math.E')
+    .replace(/\^/g,'**')
+    .replace(/(\d+(\.\d+)?)%/g,'($1/100)')
+    .replace(/(\d+)!/g,'factorial($1)')
+    .replace(/sin\(/g,'sin(')
+    .replace(/cos\(/g,'cos(')
+    .replace(/tan\(/g,'tan(')
+    .replace(/asin\(/g,'asin(')
+    .replace(/acos\(/g,'acos(')
+    .replace(/atan\(/g,'atan(')
+    .replace(/sqrt\(/g,'Math.sqrt(')
+    .replace(/cbrt\(/g,'Math.cbrt(')
+    .replace(/log\(/g,'Math.log10(')
+    .replace(/ln\(/g,'Math.log(')
+    .replace(/abs\(/g,'Math.abs(');
+
+  const rad = a => angleMode === 'DEG' ? a*Math.PI/180 : a;
+  const deg = a => angleMode === 'DEG' ? a*180/Math.PI : a;
+
+  const sin = a => Math.sin(rad(a));
+  const cos = a => Math.cos(rad(a));
+  const tan = a => Math.tan(rad(a));
+  const asin = a => deg(Math.asin(a));
+  const acos = a => deg(Math.acos(a));
+  const atan = a => deg(Math.atan(a));
+
+  if (!/^[0-9+\-*/().\sA-Za-z_]*$/.test(x)) {
+    throw Error();
+  }
+
+  const answer = Function(
+    'sin','cos','tan','asin','acos','atan',
+    'factorial','Math',
+    '"use strict"; return ('+x+')'
+  )(sin,cos,tan,asin,acos,atan,factorial,Math);
+
+  if (!Number.isFinite(answer)) throw Error();
+
+  return Number(answer.toPrecision(12));
+}
+
 function calculate() {
-  if(!expression.trim()) return;
+  if (!expression.trim()) return;
+
   try {
-    let original = expression;
-    let x = expression
-      .replace(/×/g,'*')
-      .replace(/÷/g,'/')
-      .replace(/π/g,'Math.PI')
-      .replace(/\be\b/g,'Math.E')
-      .replace(/\^/g,'**')
-      .replace(/(\d+(\.\d+)?)%/g,'($1/100)')
-      .replace(/(\d+)!/g,'factorial($1)')
-      .replace(/sin\(/g,'sin(')
-      .replace(/cos\(/g,'cos(')
-      .replace(/tan\(/g,'tan(')
-      .replace(/asin\(/g,'asin(')
-      .replace(/acos\(/g,'acos(')
-      .replace(/atan\(/g,'atan(')
-      .replace(/sqrt\(/g,'Math.sqrt(')
-      .replace(/cbrt\(/g,'Math.cbrt(')
-      .replace(/log\(/g,'Math.log10(')
-      .replace(/ln\(/g,'Math.log(')
-      .replace(/abs\(/g,'Math.abs(');
+    const original = expression;
+    const answer = evaluateExpression(original);
 
-    const rad = a => angleMode === 'DEG' ? a*Math.PI/180 : a;
-    const deg = a => angleMode === 'DEG' ? a*180/Math.PI : a;
-    const sin = a => Math.sin(rad(a));
-    const cos = a => Math.cos(rad(a));
-    const tan = a => Math.tan(rad(a));
-    const asin = a => deg(Math.asin(a));
-    const acos = a => deg(Math.acos(a));
-    const atan = a => deg(Math.atan(a));
-
-    if(!/^[0-9+\-*/().\sA-Za-z_]*$/.test(x)) throw Error();
-    let answer = Function('sin','cos','tan','asin','acos','atan','factorial','Math',
-      '"use strict"; return ('+x+')'
-    )(sin,cos,tan,asin,acos,atan,factorial,Math);
-
-    if(!Number.isFinite(answer)) throw Error();
-    answer = Number(answer.toPrecision(12));
     lastResult = answer;
+
+    document.getElementById('expression').textContent = '';
     document.getElementById('result').textContent = answer;
-    saveHistory(original,answer);
+
+    document.querySelector('.display').classList.add('result-only');
+
+    saveHistory(original, answer);
+
+    expression = '';
+    justCalculated = true;
+
   } catch(e) {
     document.getElementById('result').textContent = 'Error';
   }
